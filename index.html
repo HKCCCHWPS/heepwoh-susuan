@@ -406,6 +406,69 @@ function cuboidSVG(l,w,h){
   return SVG(g,760,420, '150 90 400 280');
 }
 
+
+function compassSVG(deg, big){
+  const cx=380, cy=215, r=150;
+  let g = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="#EEF3FB" stroke="${SC}" stroke-width="6"/>`;
+  const names8 = big ? ["北","東北","東","東南","南","西南","西","西北"] : null;
+  const names4 = ["北","東","南","西"];
+  if(big){
+    g += `<line x1="${cx}" y1="${cy-r}" x2="${cx}" y2="${cy+r}" stroke="#c3d0e0" stroke-width="3"/>`;
+    g += `<line x1="${cx-r}" y1="${cy}" x2="${cx+r}" y2="${cy}" stroke="#c3d0e0" stroke-width="3"/>`;
+  }else{
+    g += `<line x1="${cx}" y1="${cy-r}" x2="${cx}" y2="${cy+r}" stroke="#c3d0e0" stroke-width="3"/>`;
+    g += `<line x1="${cx-r}" y1="${cy}" x2="${cx+r}" y2="${cy}" stroke="#c3d0e0" stroke-width="3"/>`;
+  }
+  const step = big ? 45 : 90;
+  for(let i=0;i<(big?8:4);i++){
+    const a=(i*step-90)*Math.PI/180;
+    const tx=cx+(r+34)*Math.cos(a), ty=cy+(r+34)*Math.sin(a)+10;
+    const label = big ? names8[i] : names4[i];
+    g += T(tx, ty, label, big?30:34, "middle", "#123a72");
+  }
+  // 中心箭頭
+  const a2=(deg-90)*Math.PI/180;
+  const ex=cx+(r-30)*Math.cos(a2), ey=cy+(r-30)*Math.sin(a2);
+  g += `<line x1="${cx}" y1="${cy}" x2="${ex.toFixed(1)}" y2="${ey.toFixed(1)}" stroke="#C8102E" stroke-width="9" stroke-linecap="round"/>`;
+  g += `<circle cx="${cx}" cy="${cy}" r="10" fill="${SC}"/>`;
+  return SVG(g, 820, 430, '60 0 640 430');
+}
+function lineChartSVG(values, labels){
+  const W=760,H=420, x0=90, y0=340, top=60;
+  const max=Math.max(...values), min=0;
+  const stepX=(700-x0)/(values.length-1);
+  const yOf=v=>y0-(v-max*0)/(max)*(y0-top);
+  let g=`<line x1="${x0}" y1="${y0}" x2="740" y2="${y0}" stroke="${SC}" stroke-width="5"/>`;
+  g+=`<line x1="${x0}" y1="${y0}" x2="${x0}" y2="${top-10}" stroke="${SC}" stroke-width="5"/>`;
+  for(let k=0;k<=4;k++){
+    const v=Math.round(max*k/4), y=yOf(v);
+    g+=`<line x1="${x0}" y1="${y}" x2="740" y2="${y}" stroke="#e3ebf6" stroke-width="2"/>`;
+    g+=T(x0-14, y+12, v, 26, "end", "#6b7a8c");
+  }
+  const pts=values.map((v,i)=>`${(x0+i*stepX).toFixed(1)},${yOf(v).toFixed(1)}`).join(" ");
+  g+=`<polyline points="${pts}" fill="none" stroke="#C8102E" stroke-width="7" stroke-linejoin="round"/>`;
+  values.forEach((v,i)=>{
+    const x=x0+i*stepX;
+    g+=`<circle cx="${x}" cy="${yOf(v)}" r="10" fill="#C8102E"/>`;
+    g+=T(x, y0+46, labels[i], 32);
+  });
+  return SVG(g,W,H,'50 30 700 400');
+}
+function symmetrySVG(kind){
+  const cx=380, cy=210;
+  let g="";
+  if(kind==="square"){
+    g+=`<rect x="${cx-120}" y="${cy-120}" width="240" height="240" fill="#EEF3FB" stroke="${SC}" stroke-width="7"/>`;
+  }else if(kind==="rect"){
+    g+=`<rect x="${cx-170}" y="${cy-100}" width="340" height="200" fill="#EEF3FB" stroke="${SC}" stroke-width="7"/>`;
+  }else if(kind==="tri3"){
+    g+=`<polygon points="${cx},${cy-140} ${cx-140},${cy+110} ${cx+140},${cy+110}" fill="#EEF3FB" stroke="${SC}" stroke-width="7"/>`;
+  }else{
+    g+=`<polygon points="${cx},${cy-140} ${cx-110},${cy+120} ${cx+110},${cy+120}" fill="#EEF3FB" stroke="${SC}" stroke-width="7"/>`;
+  }
+  return SVG(g,760,420,'160 40 440 340');
+}
+
 /* ---------- 圖題 ---------- */
 const FIG = {
   j1_fig_sides: () => {
@@ -557,6 +620,42 @@ const FIG = {
   j6_discount: () => { const price=pick([80,120,160,200,240,320,400]), d=pick([10,20,25,30,40,50]); return {q:`原價 $${price}，折扣 ${d}%（減 ${d}%），售價 = ? 元`, a:`$${strip(price*(100-d)/100)}`}; },
   j6_time: () => { const v=pick([40,50,60,75,80,90]), t=pick([2,3,4,5]); return {q:`速率 ${v} km/h，行駛 ${t} 小時，路程 = ? km`, a:`${v*t}`}; },
   j6_pct_increase: () => { const n=pick([50,80,100,120,200]), p=pick([10,20,25,50]); return {q:`${n} 增加 ${p}% 之後是？`, a:`${strip(n*(100+p)/100)}`}; },
+  j2_direction: () => {
+    const dirs=[["北",0],["東",90],["南",180],["西",270]];
+    const d=pick(dirs);
+    return {q: compassSVG(d[1], false)+"箭頭指向哪個方向？", a:d[0]};
+  },
+  j4_direction8: () => {
+    const dirs=[["北",0],["東北",45],["東",90],["東南",135],["南",180],["西南",225],["西",270],["西北",315]];
+    const d=pick(dirs);
+    return {q: compassSVG(d[1], true)+"箭頭指向哪個方向？", a:d[0]};
+  },
+  j6_symmetry: () => {
+    const shapes=[["square",4,"正方形"],["rect",2,"長方形"],["tri3",3,"等邊三角形"],["tri1",1,"等腰三角形"]];
+    const sp=pick(shapes);
+    return {q: symmetrySVG(sp[0])+`這個${sp[2]}有多少條對稱軸？`, a:`${sp[1]} 條`};
+  },
+  j6_linechart: () => {
+    const values=[R(2,9)*10,R(2,9)*10,R(2,9)*10,R(2,9)*10,R(2,9)*10];
+    const labels=["一月","二月","三月","四月","五月"];
+    const i=R(0,4);
+    return {q: lineChartSVG(values,labels)+`折線圖中，${labels[i]}的數值是多少？`, a:`${values[i]}`};
+  },
+
+  j3_time24: () => {
+    const h=R(1,11), m=pick([0,5,10,15,20,30,40,45,50]);
+    const mm=String(m).padStart(2,"0");
+    const sm=(h%12===0?12:h);
+    return {q:`下午 ${sm} 時 ${mm} 分 = 24 小時制 ?`, a:`${h+12}:${mm}`};
+  },
+  j3_unit_mixed: () => {
+    const l=R(1,5), ml=pick([50,150,200,250,350,450]);
+    return {q:`${l} L ${ml} mL = ? mL`, a:`${l*1000+ml}`};
+  },
+  j5_algebra_sub: () => {
+    const x=R(2,12), k=pick([2,3,4,5]), c=R(1,15);
+    return {q:`若 x = ${x}，則 ${k}x ＋ ${c} = ?`, a:`${k*x+c}`};
+  },
 };
 /* 特殊：J.1 乘法表題目答案 */
 function genOne(key){
@@ -597,7 +696,8 @@ const LEVELS = {
     ["1000 以內加減混合","j2_mix1000","下","2N5"],
     ["比較大小（三位數加減）","j2_cmp3","下","2N5"],,
     ["【圖】時鐘（半小時）","j2_clock_half","下","2M2"],
-    ["【圖】象形圖","j2_pictogram","下","2D1"]
+    ["【圖】象形圖","j2_pictogram","下","2D1"],
+    ["【圖】方向（東南西北）","j2_direction","下","2S3"]
   ],
   "J.3": [
     ["四位數加法","j3_add4","上","3N1"],
@@ -617,7 +717,9 @@ const LEVELS = {
     ["【圖】棒形圖","j3_bar_chart","下","3D1"],
     ["【圖】圓餅分數","j3_frac_pie","下","3N5"],
     ["【圖】容器容量","j3_capacity","下","3M3"],
-    ["乘除混合","j3_muldiv","下","3N4"]
+    ["乘除混合","j3_muldiv","下","3N4"],
+    ["24 小時報時","j3_time24","下","3M4"],
+    ["容量換算（L 與 mL）","j3_unit_mixed","下","3M3"]
   ],
   "J.4": [
     ["五位數加法","j4_add5","上","4N5"],
@@ -639,7 +741,8 @@ const LEVELS = {
     ["【圖】長方形周界","j4_perimeter_fig","下","4M1"],
     ["【圖】棒形圖（大數）","j4_bar_chart_big","上","4D1"],
     ["括號（先減後乘）","j4_bracket_sub","下","4N5"],
-    ["分數比較大小","j4_frac_cmp","下","4N6"]
+    ["分數比較大小","j4_frac_cmp","下","4N6"],
+    ["【圖】八個方向","j4_direction8","上","4S3"]
   ],
   "J.5": [
     ["異分母分數加法","j5_frac_unlike","上","5N2"],
@@ -664,7 +767,8 @@ const LEVELS = {
     ["【圖】圓的半徑直徑","j5_circle_parts","下","5S1"],
     ["【圖】長方體體積","j5_vol_box","下","5M2"],
     ["三個分數加減","j5_frac3","上","5N2"],
-    ["小數乘除混合","j5_dec_muldiv","下","5N4"]
+    ["小數乘除混合","j5_dec_muldiv","下","5N4"],
+    ["代數式求值（代入）","j5_algebra_sub","上","5A1"]
   ],
   "J.6": [
     ["小數除法（小數）","j6_dec_div","上","6N1"],
@@ -687,7 +791,9 @@ const LEVELS = {
     ["【圖】棒形圖平均數","j6_mean_bar","上","6D1"],
     ["百分數（折扣）","j6_discount","上","6N4"],
     ["速率應用（求路程）","j6_time","下","6M4"],
-    ["百分數（增加）","j6_pct_increase","上","6N4"]
+    ["百分數（增加）","j6_pct_increase","上","6N4"],
+    ["【圖】對稱軸數目","j6_symmetry","下","6S1"],
+    ["【圖】折線圖","j6_linechart","上","6D2"]
   ],
 };
 Object.keys(LEVELS).forEach(k=>{ LEVELS[k]=LEVELS[k].filter(x=>Array.isArray(x)); });
