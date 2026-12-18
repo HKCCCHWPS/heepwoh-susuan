@@ -97,6 +97,10 @@
       <div class="lbl">④ 每題限時</div>
       <div class="row" id="secs"></div>
     </div>
+    <div class="opt-group">
+      <div class="lbl">⑤ 難度</div>
+      <div class="row" id="diffs"></div>
+    </div>
   </div>
 
   <div class="start">
@@ -115,7 +119,7 @@
 
 <div id="play">
   <div id="topbar">
-    <div><b id="p-lvl">J.1</b> ｜ <span id="p-cat"></span></div>
+    <div><b id="p-lvl">J.1</b> ｜ <span id="p-cat"></span> <span id="p-diff" style="color:#4A90E2;font-weight:800"></span></div>
     <div id="timer">20</div>
   </div>
   <div id="bar"><div id="barIn"></div></div>
@@ -148,8 +152,21 @@
 /* ============================================================
    工具
    ============================================================ */
-const R = (a,b)=>Math.floor(Math.random()*(b-a+1))+a;
-const pick = a=>a[R(0,a.length-1)];
+let DIFF = 2;   // 1=簡易 2=標準 3=挑戰
+const R = (a,b)=>{
+  if(b<=a) return a;
+  const span=b-a;
+  let lo=a, hi=b;
+  if(DIFF===1){ hi = a + Math.max(0, Math.floor(span*0.35)); }
+  else if(DIFF===3){ lo = a + Math.ceil(span*0.55); }
+  return Math.floor(Math.random()*(hi-lo+1))+lo;
+};
+const pick = arr=>{
+  if(arr.length<2) return arr[0];
+  if(DIFF===1){ const n=Math.max(1,Math.ceil(arr.length*0.55)); return arr[Math.floor(Math.random()*n)]; }
+  if(DIFF===3){ const start=Math.floor(arr.length*0.45); return arr[start+Math.floor(Math.random()*(arr.length-start))]; }
+  return arr[Math.floor(Math.random()*arr.length)];
+};
 const gcd = (a,b)=>b?gcd(b,a%b):Math.abs(a);
 function fr(n,d){ if(d<0){n=-n;d=-d;} const g=gcd(Math.abs(n),Math.abs(d))||1; n/=g; d/=g; return [n,d]; }
 /* 分數顯示 */
@@ -523,6 +540,23 @@ const FIG = {
     const s=v.reduce((x,y)=>x+y,0); const fix=(4-s%4)%4; v[3]+=fix;
     return {q: barSVG(v,["A","B","C","D"],"")+"這四項的平均數是多少？", a:`${(v.reduce((x,y)=>x+y,0))/4}`};
   },
+
+  /* ---------- 平台題型（現代／HOTQ／躍思 風格） ---------- */
+  j3_muldiv: () => { const c=R(2,6), k=R(2,9), m=R(2,9), b=c*k; return {q:`${b} ÷ ${c} × ${m} = ?`, a:`${k*m}`}; },
+  j4_bracket_sub: () => { const a=R(20,60), b=R(5,19), c=R(2,9); return {q:`( ${a} － ${b} ) × ${c} = ?`, a:`${(a-b)*c}`}; },
+  j4_frac_cmp: () => { const d=pick([4,5,6,8,9,10,12]); let a=R(1,d-1), b=R(1,d-1); if(a===b) b=(b>1?b-1:b+1); return {q:`${frHtml(a,d)} <span class="eq">○</span> ${frHtml(b,d)}　（填 ＞、＜ 或 ＝）`, a:(a>b?">":"<")}; },
+  j5_frac3: () => {
+    const d=pick([2,3,4,5,6]);
+    const a=R(1,d-1), b=R(1,d-1);
+    const e=pick([2,3,4,6]), c=R(1,e-1);
+    const num=(a+b)*e + c*d, den=d*e;
+    const plus=Math.random()<0.5;
+    return {q:`${frHtml(a,d)} ${plus?'＋':'－'} ${frHtml(b,d)} ＋ ${frHtml(c,e)} = ?`, a:fracAnsHtml(num,den)};
+  },
+  j5_dec_muldiv: () => { const a=(R(12,49)/10), b=pick([2,3,4,5]), c=pick([2,4,5]); const t=a*b*c; return {q:`${strip(a)} × ${b} ÷ ${c} = ?`, a:strip(t/c)}; },
+  j6_discount: () => { const price=pick([80,120,160,200,240,320,400]), d=pick([10,20,25,30,40,50]); return {q:`原價 $${price}，折扣 ${d}%（減 ${d}%），售價 = ? 元`, a:`$${strip(price*(100-d)/100)}`}; },
+  j6_time: () => { const v=pick([40,50,60,75,80,90]), t=pick([2,3,4,5]); return {q:`速率 ${v} km/h，行駛 ${t} 小時，路程 = ? km`, a:`${v*t}`}; },
+  j6_pct_increase: () => { const n=pick([50,80,100,120,200]), p=pick([10,20,25,50]); return {q:`${n} 增加 ${p}% 之後是？`, a:`${strip(n*(100+p)/100)}`}; },
 };
 /* 特殊：J.1 乘法表題目答案 */
 function genOne(key){
@@ -582,7 +616,8 @@ const LEVELS = {
     ["重量換算（kg→g）","j3_wt_g","下","3M5"],,
     ["【圖】棒形圖","j3_bar_chart","下","3D1"],
     ["【圖】圓餅分數","j3_frac_pie","下","3N5"],
-    ["【圖】容器容量","j3_capacity","下","3M3"]
+    ["【圖】容器容量","j3_capacity","下","3M3"],
+    ["乘除混合","j3_muldiv","下","3N4"]
   ],
   "J.4": [
     ["五位數加法","j4_add5","上","4N5"],
@@ -602,7 +637,9 @@ const LEVELS = {
     ["小數減法","j4_dec_sub","下","4N8"],,
     ["【圖】格子面積","j4_area_grid","下","4M2"],
     ["【圖】長方形周界","j4_perimeter_fig","下","4M1"],
-    ["【圖】棒形圖（大數）","j4_bar_chart_big","上","4D1"]
+    ["【圖】棒形圖（大數）","j4_bar_chart_big","上","4D1"],
+    ["括號（先減後乘）","j4_bracket_sub","下","4N5"],
+    ["分數比較大小","j4_frac_cmp","下","4N6"]
   ],
   "J.5": [
     ["異分母分數加法","j5_frac_unlike","上","5N2"],
@@ -625,7 +662,9 @@ const LEVELS = {
     ["【圖】三角形面積","j5_area_tri_fig","上","5M1"],
     ["【圖】梯形面積","j5_area_trap_fig","上","5M1"],
     ["【圖】圓的半徑直徑","j5_circle_parts","下","5S1"],
-    ["【圖】長方體體積","j5_vol_box","下","5M2"]
+    ["【圖】長方體體積","j5_vol_box","下","5M2"],
+    ["三個分數加減","j5_frac3","上","5N2"],
+    ["小數乘除混合","j5_dec_muldiv","下","5N4"]
   ],
   "J.6": [
     ["小數除法（小數）","j6_dec_div","上","6N1"],
@@ -645,7 +684,10 @@ const LEVELS = {
     ["【圖】圓周","j6_circle_c_fig","上","6M3"],
     ["【圖】圓面積","j6_circle_a_fig","上","6M5"],
     ["【圖】三角形第三角","j6_angle_tri_fig","下","6M1"],
-    ["【圖】棒形圖平均數","j6_mean_bar","上","6D1"]
+    ["【圖】棒形圖平均數","j6_mean_bar","上","6D1"],
+    ["百分數（折扣）","j6_discount","上","6N4"],
+    ["速率應用（求路程）","j6_time","下","6M4"],
+    ["百分數（增加）","j6_pct_increase","上","6N4"]
   ],
 };
 Object.keys(LEVELS).forEach(k=>{ LEVELS[k]=LEVELS[k].filter(x=>Array.isArray(x)); });
@@ -653,7 +695,7 @@ Object.keys(LEVELS).forEach(k=>{ LEVELS[k]=LEVELS[k].filter(x=>Array.isArray(x))
 /* ============================================================
    狀態
    ============================================================ */
-const S = { lvl:"J.1", cats:new Set(), count:5, sec:20 };
+const S = { lvl:"J.1", cats:new Set(), count:5, sec:20, diff:2 };
 let quiz=[], idx=0, left=0, timerId=null, paused=false, shown=false;
 
 const $ = id=>document.getElementById(id);
@@ -696,10 +738,18 @@ function drawOpts(){
     b.onclick=()=>{S.sec=n; drawOpts(); updHint();};
     $("secs").appendChild(b);
   });
+  $("diffs").innerHTML="";
+  [[1,"簡易"],[2,"標準"],[3,"挑戰"]].forEach(([v,lab])=>{
+    const b=document.createElement("div");
+    b.className="pill"+(v===S.diff?" on":""); b.textContent=lab;
+    b.onclick=()=>{S.diff=v; DIFF=v; drawOpts(); updHint();};
+    $("diffs").appendChild(b);
+  });
 }
 function updHint(){
   const n = S.cats.size ? S.cats.size : 0;
-  $("sel-hint").textContent = n ? `${lvlName(S.lvl)}：已揀 ${n} 個範疇　共 ${S.count} 題（每題 ${S.sec} 秒）` : "請先揀最少一個範疇";
+  const dn = {1:"簡易",2:"標準",3:"挑戰"}[S.diff];
+  $("sel-hint").textContent = n ? `${lvlName(S.lvl)}：已揀 ${n} 個範疇　共 ${S.count} 題（每題 ${S.sec} 秒・${dn}）` : "請先揀最少一個範疇";
 }
 
 /* 出題 */
@@ -728,6 +778,7 @@ function showQ(){
   shown=false;
   $("p-lvl").textContent=lvlName(S.lvl);
   $("p-cat").textContent=it.cat;
+  $("p-diff").textContent="· " + ({1:"簡易",2:"標準",3:"挑戰"}[S.diff]);
   $("qno").textContent=`第 ${idx+1} 題 / 共 ${quiz.length} 題`;
   $("q").innerHTML=`<span class="eq">${idx+1}.</span> ${it.q}`;
   $("q").className = /<svg/i.test(it.q) ? "hasfig" : "";
@@ -776,7 +827,7 @@ function showAnswers(){
   clearInterval(timerId);
   $("play").style.display="none";
   $("answers").style.display="flex";
-  $("a-meta").textContent=`${lvlName(S.lvl)}　·　${S.count} 題　·　每題 ${S.sec} 秒　·　${new Date().toLocaleDateString("zh-HK")}`;
+  $("a-meta").textContent=`${lvlName(S.lvl)}　·　${({1:"簡易",2:"標準",3:"挑戰"}[S.diff])}　·　${S.count} 題　·　每題 ${S.sec} 秒　·　${new Date().toLocaleDateString("zh-HK")}`;
   const g=$("a-grid"); g.innerHTML="";
   quiz.forEach((it,i)=>{
     const d=document.createElement("div");
