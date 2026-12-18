@@ -82,10 +82,10 @@
     </div>
   </header>
 
-  <div class="lbl">① 揀年級</div>
+  <div class="lbl">① 選擇年級</div>
   <div class="row" id="levels"></div>
 
-  <div class="lbl">② 揀範疇（可多選）</div>
+  <div class="lbl">② 選擇範疇（可多選）</div>
   <div class="cats" id="cats"></div>
 
   <div class="opts">
@@ -109,7 +109,7 @@
   </div>
 
   <div class="hint">
-    課堂操作：<span class="keycap">→</span>／<span class="keycap">空白鍵</span> 下一題　·　<span class="keycap">P</span> 暫停／繼續　·　<span class="keycap">R</span> 重新計時　·　<span class="keycap">A</span> 即時看答案　·　<span class="keycap">Esc</span> 返設定頁
+    課堂操作：<span class="keycap">→</span>／<span class="keycap">空白鍵</span> 下一題　·　<span class="keycap">P</span> 暫停／繼續　·　<span class="keycap">R</span> 重新計時　·　<span class="keycap">A</span> 即時看答案　·　<span class="keycap">Esc</span> 返回設定頁
   </div>
 
   <div id="maker" style="margin-top:22px;padding-top:10px;border-top:1px solid #dbe4f0;font-size:14px;color:#5b6b7c;text-align:right;letter-spacing:.5px">
@@ -142,8 +142,8 @@
   <div class="meta" id="a-meta"></div>
   <div class="ansgrid" id="a-grid"></div>
   <div style="text-align:center;margin-top:22px;display:flex;gap:12px;justify-content:center;flex-wrap:wrap">
-    <button class="btn" id="b-again">再嚟一組（新題）</button>
-    <button class="btn ghost" id="b-back">返去設定頁</button>
+    <button class="btn" id="b-again">再來一組（新題）</button>
+    <button class="btn ghost" id="b-back">返回設定頁</button>
   </div>
   <div style="text-align:right;margin-top:18px;font-size:14px;color:#5b6b7c">數字教育發展及創新科技主任　製作　·　2026年12月18日</div>
 </div>
@@ -274,7 +274,7 @@ const GEN = {
 
   /* ---------- 新增（對應教育局學習單位） ---------- */
   j1_cmp: () => { const a=R(2,9), b=R(2,9), c=R(5,18); const l=a+b; return {q:`${a} ＋ ${b} <span class="eq">○</span> ${c}　（填 ＞、＜ 或 ＝）`, a: l>c?">":(l<c?"<":"=")}; },
-  j1_seq: () => { const st=pick([2,5,10]), a=R(1,5)*st; return {q:`${a}、${a+st}、${a+2*st}、<span class="eq">＿＿</span>（跳 ${st} 數）`, a:`${a+3*st}`}; },
+  j1_seq: () => { const st=pick([2,5,10]), a=R(1,5)*st; return {q:`${a}、${a+st}、${a+2*st}、<span class="eq">＿＿</span>（每次加 ${st}）`, a:`${a+3*st}`}; },
   j1_mix100: () => { const a=R(20,60), b=R(11,39), c=R(5,29); return {q:`${a} ＋ ${b} － ${c} = ?`, a:`${a+b-c}`}; },
 
   j2_place4: () => { const n=R(1000,9999); const dg=[...String(n)]; const pos=pick([0,1,2]); const name=["千","百","十"][pos]; return {q:`${n} 的${name}位數字是？`, a:dg[pos]}; },
@@ -418,11 +418,11 @@ const FIG = {
     ];
     const [nm,pts,n]=pick(shapes);
     const g=`<polygon points="${pts}" fill="#EEF3FB" stroke="${SC}" stroke-width="7"/>`;
-    return {q: SVG(g,760,420,"120 60 460 340")+"這個圖形有幾多條邊？", a:`${n} 條`};
+    return {q: SVG(g,760,420,"120 60 460 340")+"這個圖形有多少條邊？", a:`${n} 條`};
   },
   j1_clock: () => {
     const h=R(1,12);
-    return {q: clockSVG(h,0)+"時鐘顯示幾時？", a:`${h} 時`};
+    return {q: clockSVG(h,0)+"時鐘顯示什麼時間？", a:`${h} 時`};
   },
   j1_coins: () => {
     const coins=["1","2","5"];
@@ -441,11 +441,11 @@ const FIG = {
     g+=T(x0,y+60,"0",34)+T(x1,y+60,"20",34);
     const px=x0+(x1-x0)*p/20;
     g+=`<polygon points="${px-16},${y+70} ${px+16},${y+70} ${px},${y+34}" fill="#C8102E"/>`;
-    return {q: SVG(g,760,420,"40 150 700 180")+"箭嘴指住嘅數係？", a:`${p}`};
+    return {q: SVG(g,760,420,"40 150 700 180")+"箭頭所指的數是甚麼？", a:`${p}`};
   },
   j2_clock_half: () => {
     const h=R(1,12);
-    return {q: clockSVG(h,30)+"時鐘顯示幾時？", a:`${h} 時半`};
+    return {q: clockSVG(h,30)+"時鐘顯示什麼時間？", a:`${h} 時 30 分`};
   },
   j2_pictogram: () => {
     const a=R(2,5), b=R(2,5), c=R(2,5);
@@ -455,12 +455,12 @@ const FIG = {
       g+=T(90,90+i*110,r[0],38,"start");
       for(let k=0;k<r[1];k++) g+=`<circle cx="${260+k*80}" cy="${78+i*110}" r="26" fill="#4A90E2"/>`;
     });
-    return {q: SVG(g,760,420,"60 20 620 380")+"象形圖中，橙比蘋果多幾多個？", a:`${Math.abs(b-a)} 個（蘋果 ${a}、橙 ${b}）`};
+    return {q: SVG(g,760,420,"60 20 620 380")+"象形圖中，橙比蘋果多多少個？", a:`${Math.abs(b-a)} 個（蘋果 ${a}、橙 ${b}）`};
   },
   j3_bar_chart: () => {
     const vals=[R(3,9),R(3,9),R(3,9),R(3,9)].map(v=>v*10);
     const i=R(0,3);
-    return {q: barSVG(vals,["A","B","C","D"],"人")+`棒形圖中，${["A","B","C","D"][i]} 有幾多人？`, a:`${vals[i]} 人`};
+    return {q: barSVG(vals,["A","B","C","D"],"人")+`棒形圖中，${["A","B","C","D"][i]} 有多少人？`, a:`${vals[i]} 人`};
   },
   j3_frac_pie: () => {
     const d=pick([3,4,5,6,8]), n=R(1,d-1);
@@ -495,7 +495,7 @@ const FIG = {
   j4_bar_chart_big: () => {
     const vals=[R(120,480),R(120,480),R(120,480)];
     let g=barSVG(vals,["一月","二月","三月"],"");
-    return {q: g+"棒形圖中，三月比一月多幾多？", a:`${vals[2]-vals[0]}`};
+    return {q: g+"棒形圖中，三月比一月多多少？", a:`${vals[2]-vals[0]}`};
   },
   j4_perimeter_fig: () => {
     const w=R(3,9)*20, h=R(2,7)*20;
@@ -573,7 +573,7 @@ const LEVELS = {
     ["20 以內減法","j1_sub20","上","1N2"],
     ["20 以內加減混合","j1_mix20","上","1N2"],
     ["比較大小（20 以內）","j1_cmp","上","1N2"],
-    ["跳數填空","j1_seq","上","1N1"],
+    ["數列填空","j1_seq","上","1N1"],
     ["100 以內加法","j1_add100","上","1N4"],
     ["100 以內減法","j1_sub100","下","1N4"],
     ["100 以內加減混合","j1_mix100","下","1N4"],
@@ -596,7 +596,7 @@ const LEVELS = {
     ["乘加混合","j2_mul_add","下","2N5"],
     ["1000 以內加減混合","j2_mix1000","下","2N5"],
     ["比較大小（三位數加減）","j2_cmp3","下","2N5"],,
-    ["【圖】時鐘（時半）","j2_clock_half","下","2M2"],
+    ["【圖】時鐘（半小時）","j2_clock_half","下","2M2"],
     ["【圖】象形圖","j2_pictogram","下","2D1"]
   ],
   "J.3": [
@@ -749,7 +749,7 @@ function drawOpts(){
 function updHint(){
   const n = S.cats.size ? S.cats.size : 0;
   const dn = {1:"簡易",2:"標準",3:"挑戰"}[S.diff];
-  $("sel-hint").textContent = n ? `${lvlName(S.lvl)}：已揀 ${n} 個範疇　共 ${S.count} 題（每題 ${S.sec} 秒・${dn}）` : "請先揀最少一個範疇";
+  $("sel-hint").textContent = n ? `${lvlName(S.lvl)}：已選 ${n} 個範疇　共 ${S.count} 題（每題 ${S.sec} 秒・${dn}）` : "請先選擇最少一個範疇";
 }
 
 /* 出題 */
@@ -766,7 +766,7 @@ function build(){
 
 /* 播放 */
 function start(){
-  if(!S.cats.size){ alert("請先揀最少一個範疇"); return; }
+  if(!S.cats.size){ alert("請先選擇最少一個範疇"); return; }
   build(); idx=0;
   $("setup").style.display="none";
   $("answers").style.display="none";
