@@ -1,0 +1,818 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>協和小學 · 速算練習台</title>
+<style>
+  :root{
+    --red:#C8102E; --blue:#123a72; --ink:#14202e; --soft:#eef3fb;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;font-family:"Microsoft JhengHei","PingFang HK","Noto Sans TC",system-ui,sans-serif;color:var(--ink);background:#f4f7fc}
+  body{min-height:100vh;display:flex;flex-direction:column}
+
+  /* ---------- 設定頁 ---------- */
+  #setup{flex:1;padding:20px 22px 28px;max-width:1180px;margin:0 auto;width:100%}
+  header{display:flex;align-items:center;gap:14px;border-bottom:3px solid var(--red);padding-bottom:10px;margin-bottom:14px}
+  header h1{font-size:26px;margin:0;color:var(--red);letter-spacing:1px}
+  header .sub{font-size:14px;color:#4a5568;margin-top:2px}
+  .lbl{font-size:14px;font-weight:700;color:var(--blue);margin:14px 0 6px;letter-spacing:.5px}
+  .row{display:flex;flex-wrap:wrap;gap:8px}
+  .pill{border:2px solid #c9d8ee;background:#fff;border-radius:999px;padding:9px 18px;font-size:17px;font-weight:700;color:#22405f;cursor:pointer;user-select:none}
+  .pill:hover{border-color:#8fb4e2}
+  .pill.on{background:var(--red);border-color:var(--red);color:#fff}
+  .pill small{font-size:12px;font-weight:600;opacity:.75;margin-left:6px}
+  .cats{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px;margin-top:6px}
+  .cat{border:2px solid #cfdcee;border-radius:12px;padding:12px 14px;background:#fff;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .cat:hover{border-color:#8fb4e2;background:#fbfdff}
+  .cat.on{border-color:var(--red);box-shadow:0 0 0 2px rgba(200,16,46,.15);background:#fff7f8}
+  .cat b{font-size:18px}
+  .cat .term{font-size:12px;color:#7b8794;white-space:nowrap}
+  .opts{display:flex;flex-wrap:wrap;gap:26px;margin-top:16px}
+  .opt-group .row{gap:6px}
+  .start{margin-top:20px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  .btn{background:var(--red);color:#fff;border:none;border-radius:12px;padding:16px 34px;font-size:22px;font-weight:800;letter-spacing:1px;cursor:pointer;box-shadow:0 4px 0 #8f0b20}
+  .btn:active{transform:translateY(2px);box-shadow:0 2px 0 #8f0b20}
+  .btn.ghost{background:#fff;color:var(--blue);border:2px solid #c9d8ee;box-shadow:none}
+  .hint{font-size:13.5px;color:#5b6b7c;line-height:1.6;margin-top:12px}
+  .keycap{display:inline-block;border:1px solid #b9c6d6;border-bottom-width:2px;border-radius:5px;padding:0 6px;font-size:12.5px;background:#fff;font-weight:700}
+
+  /* ---------- 播放頁 ---------- */
+  #play{display:none;flex:1;flex-direction:column;background:#fff;position:relative;height:100vh;overflow:hidden}
+  #topbar{display:flex;justify-content:space-between;align-items:center;padding:10px 22px;border-bottom:2px solid #e6edf7;font-size:16px;color:#4a5568}
+  #topbar b{color:var(--red)}
+  #timer{font-size:22px;font-weight:800;color:var(--blue)}
+  #timer.warn{color:var(--red)}
+  #bar{height:10px;background:#e9eef6;position:relative}
+  #barIn{height:100%;width:100%;background:linear-gradient(90deg,#1e7a3c,#8fbf3f);transition:width .95s linear}
+  #barIn.warn{background:linear-gradient(90deg,#e0662b,#C8102E)}
+  #stage{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:10px 4vw;text-align:center}
+  #qno{font-size:22px;color:#93a1b1;font-weight:700;margin-bottom:8px;letter-spacing:1px}
+  #q.hasfig{font-size:clamp(24px,3.8vw,54px)}
+  #q svg{width:min(86vw,960px);height:auto;max-height:56vh}
+  #q{font-size:clamp(48px,10.5vw,150px);font-weight:800;line-height:1.25;letter-spacing:2px}
+  #q .eq{color:#8b98a8;font-weight:700}
+  #ansbox{display:none;margin-top:18px;font-size:clamp(34px,5vw,72px);font-weight:800;color:var(--red)}
+  .fr{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;line-height:1;margin:0 .12em}
+  .fr .num{border-bottom:3px solid currentColor;padding:0 .22em .06em}
+  .fr .den{padding:.06em .22em 0}
+  #foot{display:flex;justify-content:center;gap:10px;padding:12px 16px 18px;flex-wrap:wrap}
+  #foot button{font-size:16px;padding:10px 20px;border-radius:10px;border:2px solid #c9d8ee;background:#fff;color:var(--blue);font-weight:800;cursor:pointer}
+  #foot button:hover{border-color:#8fb4e2}
+  #foot button.primary{background:var(--blue);color:#fff;border-color:var(--blue)}
+
+  /* ---------- 答案頁 ---------- */
+  #answers{display:none;flex:1;flex-direction:column;background:#fff;height:100vh;overflow:auto;padding:18px 4vw 28px}
+  #answers h2{color:var(--red);font-size:30px;margin:6px 0 4px;text-align:center;letter-spacing:2px}
+  #answers .meta{text-align:center;color:#6b7a8c;font-size:15px;margin-bottom:14px}
+  .ansgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;max-width:1400px;margin:0 auto;width:100%}
+  .anscard{border:2px solid #e3ebf6;border-radius:12px;padding:12px 16px;display:flex;gap:14px;align-items:center;font-size:clamp(20px,2.3vw,30px)}
+  .anscard .no{color:#9aa7b6;font-weight:800;font-size:.8em;min-width:2.4em}
+  .anscard .res{margin-left:auto;color:var(--red);font-weight:800}
+</style>
+</head>
+<body>
+
+<div id="setup">
+  <header>
+    <div>
+      <h1>速算練習台</h1>
+      <div class="sub">中華基督教會協和小學 · 數學科　｜　分年級 · 分範疇 · 每頁限時 · 最後顯示答案</div>
+    </div>
+  </header>
+
+  <div class="lbl">① 揀年級</div>
+  <div class="row" id="levels"></div>
+
+  <div class="lbl">② 揀範疇（可多選）</div>
+  <div class="cats" id="cats"></div>
+
+  <div class="opts">
+    <div class="opt-group">
+      <div class="lbl">③ 每組題數</div>
+      <div class="row" id="counts"></div>
+    </div>
+    <div class="opt-group">
+      <div class="lbl">④ 每題限時</div>
+      <div class="row" id="secs"></div>
+    </div>
+  </div>
+
+  <div class="start">
+    <button class="btn" id="go">開始 ▶</button>
+    <span class="hint" id="sel-hint"></span>
+  </div>
+
+  <div class="hint">
+    課堂操作：<span class="keycap">→</span>／<span class="keycap">空白鍵</span> 下一題　·　<span class="keycap">P</span> 暫停／繼續　·　<span class="keycap">R</span> 重新計時　·　<span class="keycap">A</span> 即時看答案　·　<span class="keycap">Esc</span> 返設定頁
+  </div>
+
+  <div id="maker" style="margin-top:22px;padding-top:10px;border-top:1px solid #dbe4f0;font-size:14px;color:#5b6b7c;text-align:right;letter-spacing:.5px">
+    數字教育發展及創新科技主任　製作　·　2026年12月18日
+  </div>
+</div>
+
+<div id="play">
+  <div id="topbar">
+    <div><b id="p-lvl">J.1</b> ｜ <span id="p-cat"></span></div>
+    <div id="timer">20</div>
+  </div>
+  <div id="bar"><div id="barIn"></div></div>
+  <div id="stage">
+    <div id="qno"></div>
+    <div id="q"></div>
+    <div id="ansbox"></div>
+  </div>
+  <div id="foot">
+    <button id="b-prev">◀ 上一題</button>
+    <button id="b-pause">⏸ 暫停</button>
+    <button id="b-restart">↻ 重新計時</button>
+    <button id="b-show">顯示答案</button>
+    <button id="b-end" class="primary">看全部答案 ✔</button>
+  </div>
+</div>
+
+<div id="answers">
+  <h2>答　案</h2>
+  <div class="meta" id="a-meta"></div>
+  <div class="ansgrid" id="a-grid"></div>
+  <div style="text-align:center;margin-top:22px;display:flex;gap:12px;justify-content:center;flex-wrap:wrap">
+    <button class="btn" id="b-again">再嚟一組（新題）</button>
+    <button class="btn ghost" id="b-back">返去設定頁</button>
+  </div>
+  <div style="text-align:right;margin-top:18px;font-size:14px;color:#5b6b7c">數字教育發展及創新科技主任　製作　·　2026年12月18日</div>
+</div>
+
+<script>
+/* ============================================================
+   工具
+   ============================================================ */
+const R = (a,b)=>Math.floor(Math.random()*(b-a+1))+a;
+const pick = a=>a[R(0,a.length-1)];
+const gcd = (a,b)=>b?gcd(b,a%b):Math.abs(a);
+function fr(n,d){ if(d<0){n=-n;d=-d;} const g=gcd(Math.abs(n),Math.abs(d))||1; n/=g; d/=g; return [n,d]; }
+/* 分數顯示 */
+function frHtml(n,d){
+  if(d===1) return `${n}`;
+  return `<span class="fr"><span class="num">${Math.abs(n)}</span><span class="den">${d}</span></span>`;
+}
+function fracAns(n,d){
+  [n,d]=fr(n,d);
+  if(d===1) return `${n}`;
+  if(Math.abs(n)>=d){
+    const w=Math.trunc(n/d), rem=Math.abs(n-w*d);
+    if(rem===0) return `${w}`;
+    return `${n}/${d}（${w} ${rem}/${d}）`;
+  }
+  return `${n}/${d}`;
+}
+function fracAnsHtml(n,d){
+  [n,d]=fr(n,d);
+  if(d===1) return `${n}`;
+  if(Math.abs(n)>=d){
+    const w=Math.trunc(n/d), rem=Math.abs(n-w*d);
+    if(rem===0) return `${w}`;
+    return `${frHtml(n,d)}<span style="font-size:.62em">＝${w} ${rem}/${d}</span>`;
+  }
+  return frHtml(n,d);
+}
+const strip = x => {
+  let s = (Math.round(x*1e6)/1e6).toString();
+  return s;
+};
+
+/* ============================================================
+   題目產生器（每年級 × 範疇）
+   gen() → {q: HTML, a: HTML}
+   ============================================================ */
+const GEN = {
+  /* ---------- J.1 ---------- */
+  j1_add20: () => { const a=R(2,9), b=R(2,9); return {q:`${a} ＋ ${b} = ?`, a:`${a+b}`, plain:`${a} + ${b}`}; },
+  j1_sub20: () => { const a=R(5,18), b=R(1,a); return {q:`${a} － ${b} = ?`, a:`${a-b}`}; },
+  j1_mix20: () => { if(Math.random()<.5){ const a=R(3,9),b=R(2,9),c=R(1,a+b); return {q:`${a} ＋ ${b} － ${c} = ?`, a:`${a+b-c}`}; } const a=R(8,18),b=R(2,9),c=R(1,9); return {q:`${a} － ${b} ＋ ${c} = ?`, a:`${a-b+c}`}; },
+  j1_add100: () => { const a=R(11,89), b=R(11,89); return {q:`${a} ＋ ${b} = ?`, a:`${a+b}`}; },
+  j1_sub100: () => { const a=R(30,99), b=R(11,a); return {q:`${a} － ${b} = ?`, a:`${a-b}`}; },
+  j1_mul25: () => { const t=pick([2,5,10]), n=R(1,9); return {q:`${t} × ${n} = ?`, a:`${t*n}`}; },
+  j1_mul34: () => { const t=pick([3,4]), n=R(1,9); return {q:`${t} × ${n} = ?`, a:`${t*n}`}; },
+
+  /* ---------- J.2 ---------- */
+  j2_add3: () => { const a=R(120,690), b=R(120,690); return {q:`${a} ＋ ${b} = ?`, a:`${a+b}`}; },
+  j2_sub3: () => { const a=R(220,990), b=R(110,a); return {q:`${a} － ${b} = ?`, a:`${a-b}`}; },
+  j2_mul_tbl: () => { const a=R(6,9), b=R(2,9); return {q:`${a} × ${b} = ?`, a:`${a*b}`}; },
+  j2_mul_2x1: () => { const a=R(12,39), b=R(3,9); return {q:`${a} × ${b} = ?`, a:`${a*b}`}; },
+  j2_div_tbl: () => { const b=R(2,9), c=R(2,9); return {q:`${b*c} ÷ ${b} = ?`, a:`${c}`}; },
+  j2_mul_add: () => { const a=R(2,9), b=R(2,9), c=R(1,30); return {q:`${a} × ${b} ＋ ${c} = ?`, a:`${a*b+c}`}; },
+  j2_mix1000: () => { const a=R(200,800), b=R(100,a), c=R(50,199); return {q:`${a} － ${b} ＋ ${c} = ?`, a:`${a-b+c}`}; },
+
+  /* ---------- J.3 ---------- */
+  j3_add4: () => { const a=R(1200,5800), b=R(1200,3900); return {q:`${a} ＋ ${b} = ?`, a:`${a+b}`}; },
+  j3_sub4: () => { const a=R(2500,9800), b=R(1100,a); return {q:`${a} － ${b} = ?`, a:`${a-b}`}; },
+  j3_mul_2x2: () => { const a=R(12,49), b=R(11,29); return {q:`${a} × ${b} = ?`, a:`${a*b}`}; },
+  j3_mul_3x1: () => { const a=R(120,890), b=R(3,9); return {q:`${a} × ${b} = ?`, a:`${a*b}`}; },
+  j3_div_3d1: () => { const b=R(3,9), c=R(21,99); return {q:`${b*c} ÷ ${b} = ?`, a:`${c}`}; },
+  j3_order: () => { const a=R(2,9), b=R(2,9), c=R(10,60); return {q:`${c} ＋ ${a} × ${b} = ?`, a:`${c+a*b}`}; },
+  j3_bracket: () => { const a=R(10,40), b=R(2,9), c=R(2,9); return {q:`( ${a} ＋ ${b} ) × ${c} = ?`, a:`${(a+b)*c}`}; },
+  j3_frac_same: () => { const d=pick([5,6,7,8,9,10,12]); const a=R(1,d-2), b=R(1,d-1-a>0?d-1-a:1); return {q:`${frHtml(a,d)} ＋ ${frHtml(b,d)} = ?`, a:fracAnsHtml(a+b,d), _fa:[a+b,d]}; },
+
+  /* ---------- J.4 ---------- */
+  j4_add5: () => { const a=R(12000,48000), b=R(11000,39000); return {q:`${a} ＋ ${b} = ?`, a:`${a+b}`}; },
+  j4_sub5: () => { const a=R(31000,98000), b=R(12000,a); return {q:`${a} － ${b} = ?`, a:`${a-b}`}; },
+  j4_mul_3x2: () => { const a=R(120,480), b=R(12,39); return {q:`${a} × ${b} = ?`, a:`${a*b}`}; },
+  j4_div_3d2: () => { const b=R(11,29), c=R(11,49); return {q:`${b*c} ÷ ${b} = ?`, a:`${c}`}; },
+  j4_order: () => { const a=R(3,9), b=R(3,9), c=R(11,40), d=R(2,9); return {q:`${c} ＋ ${a} × ${b} － ${d} = ?`, a:`${c+a*b-d}`}; },
+  j4_dec_add: () => { const a=(R(11,89)/10), b=(R(11,89)/10); return {q:`${strip(a)} ＋ ${strip(b)} = ?`, a:strip(a+b)}; },
+  j4_dec_sub: () => { const a=(R(40,99)/10), b=(R(11,39)/10); return {q:`${strip(a)} － ${strip(b)} = ?`, a:strip(a-b)}; },
+  j4_frac_same: () => { const d=pick([6,8,9,10,12]); const a=R(2,d-2), b=R(2,d-1); return {q:`${frHtml(a,d)} － ${frHtml(b,d)} = ?`, a:fracAnsHtml(a-b,d)}; },
+
+  /* ---------- J.5 ---------- */
+  j5_frac_unlike: () => {
+    const d1=pick([2,3,4,5,6]), d2=pick([2,3,4,5,6,8]);
+    const n1=R(1,d1-1), n2=R(1,d2-1);
+    return {q:`${frHtml(n1,d1)} ＋ ${frHtml(n2,d2)} = ?`, a:fracAnsHtml(n1*d2+n2*d1, d1*d2)};
+  },
+  j5_frac_unlike_sub: () => {
+    let d1=pick([2,3,4,5,6]), d2=pick([2,3,4,6,8]);
+    let n1=R(1,d1-1), n2=R(1,d2-1);
+    if(n1*d2 < n2*d1){ [n1,d1,n2,d2]=[n2,d2,n1,d1]; }
+    if(n1*d2 === n2*d1){ n1 = Math.min(d1-1, n1+1); }
+    return {q:`${frHtml(n1,d1)} － ${frHtml(n2,d2)} = ?`, a:fracAnsHtml(n1*d2-n2*d1, d1*d2)};
+  },
+  j5_frac_mul: () => { const d1=pick([2,3,4,5,6]), n1=R(1,d1-1), d2=pick([2,3,4,6]), n2=R(1,d2-1); return {q:`${frHtml(n1,d1)} × ${frHtml(n2,d2)} = ?`, a:fracAnsHtml(n1*n2, d1*d2)}; },
+  j5_dec_add: () => { const a=(R(101,899)/100), b=(R(101,899)/100); return {q:`${strip(a)} ＋ ${strip(b)} = ?`, a:strip(a+b)}; },
+  j5_dec_mul: () => { const a=(R(11,39)/10), b=pick([0.2,0.3,0.5,0.4,4,6]); return {q:`${strip(a)} × ${b} = ?`, a:strip(a*b)}; },
+  j5_area_tri: () => { const b=(R(4,20)), h=R(3,15)*2; return {q:`三角形：底 = ${b} cm，高 = ${h} cm，面積 = ? cm²`, a:`${b*h/2}`}; },
+  j5_area_trap: () => { const a=R(3,12), b=R(a+2,20), h=R(2,9)*2; return {q:`梯形：上底 ${a} cm，下底 ${b} cm，高 ${h} cm，面積 = ? cm²`, a:`${(a+b)*h/2}`}; },
+  j5_eq: () => { const x=R(2,20), c=R(3,25); return {q:`x ＋ ${c} = ${x+c}，x = ?`, a:`${x}`}; },
+
+  /* ---------- J.6 ---------- */
+  j6_frac_div: () => { const d1=pick([2,3,4,5,6]), n1=R(1,d1-1), d2=pick([2,3,4,5]), n2=R(1,d2-1); return {q:`${frHtml(n1,d1)} ÷ ${frHtml(n2,d2)} = ?`, a:fracAnsHtml(n1*d2, d1*n2)}; },
+  j6_frac_mul_div: () => { const d1=pick([2,3,4,5]), n1=R(1,d1-1), d2=pick([2,3,4]), n2=R(1,d2-1), d3=pick([2,3,4]), n3=R(1,d3-1); return {q:`${frHtml(n1,d1)} × ${frHtml(n2,d2)} ÷ ${frHtml(n3,d3)} = ?`, a:fracAnsHtml(n1*n2*d3, d1*d2*n3)}; },
+  j6_dec_mix: () => { const a=(R(105,499)/10), b=(R(12,48)/10), c=(R(2,9)/10); return {q:`${strip(a)} － ${strip(b)} ＋ ${strip(c)} = ?`, a:strip(a-b+c)}; },
+  j6_pct: () => { const p=pick([5,15,20,25,40,50,75,80]), x=pick([20,40,60,80,120,200]); return {q:`${p}% 的 ${x} = ?`, a:`${strip(p*x/100)}`}; },
+  j6_pct_frac: () => { const p=pick([10,20,25,50,75]); return {q:`${p}% = ?（最簡分數）`, a:fracAnsHtml(p,100)}; },
+  j6_circle_c: () => { const r=pick([3,5,7,10,14]); return {q:`圓半徑 = ${r} cm，圓周 = ? cm（π 取 3.14）`, a:strip(2*3.14*r)}; },
+  j6_circle_a: () => { const r=pick([3,5,7,10,14]); return {q:`圓半徑 = ${r} cm，面積 = ? cm²（π 取 3.14）`, a:strip(3.14*r*r)}; },
+  j6_eq2: () => { const k=R(2,9), x=R(2,15), c=R(1,20); return {q:`${k}x + ${c} = ${k*x+c}，x = ?`, a:`${x}`}; },
+
+  /* ---------- 新增（對應教育局學習單位） ---------- */
+  j1_cmp: () => { const a=R(2,9), b=R(2,9), c=R(5,18); const l=a+b; return {q:`${a} ＋ ${b} <span class="eq">○</span> ${c}　（填 ＞、＜ 或 ＝）`, a: l>c?">":(l<c?"<":"=")}; },
+  j1_seq: () => { const st=pick([2,5,10]), a=R(1,5)*st; return {q:`${a}、${a+st}、${a+2*st}、<span class="eq">＿＿</span>（跳 ${st} 數）`, a:`${a+3*st}`}; },
+  j1_mix100: () => { const a=R(20,60), b=R(11,39), c=R(5,29); return {q:`${a} ＋ ${b} － ${c} = ?`, a:`${a+b-c}`}; },
+
+  j2_place4: () => { const n=R(1000,9999); const dg=[...String(n)]; const pos=pick([0,1,2]); const name=["千","百","十"][pos]; return {q:`${n} 的${name}位數字是？`, a:dg[pos]}; },
+  j2_mul_missing: () => { const a=R(6,9), b=R(2,9); return {q:`${a} × <span class="eq">＿＿</span> = ${a*b}`, a:`${b}`}; },
+  j2_div_missing: () => { const b=R(2,9), c=R(2,9); return {q:`<span class="eq">＿＿</span> ÷ ${b} = ${c}`, a:`${b*c}`}; },
+  j2_cmp3: () => { const a=R(120,690), b=R(120,690), c=R(200,900); return {q:`${a} ＋ ${b} <span class="eq">○</span> ${c}　（填 ＞、＜ 或 ＝）`, a:(a+b>c?">":(a+b<c?"<":"="))}; },
+
+  j3_div_rem: () => { const b=R(3,9), c=R(6,19), r=R(1,b-1); return {q:`${b*c+r} ÷ ${b} = ? 餘 ?`, a:`${c} 餘 ${r}`}; },
+  j3_frac_cmp: () => { const d=pick([5,7,8,9,10]); let a=R(1,d-1), b=R(1,d-1); if(a===b) b=(b>1?b-1:b+1); return {q:`${frHtml(a,d)} <span class="eq">○</span> ${frHtml(b,d)}　（填 ＞、＜ 或 ＝）`, a:(a>b?">":"<")}; },
+  j3_time_min: () => { const h=R(1,4), m=pick([5,10,15,20,30,45]); return {q:`${h} 小時 ${m} 分 = ? 分鐘`, a:`${h*60+m}`}; },
+  j3_len_m: () => { const km=R(2,9); return {q:`${km} km = ? m`, a:`${km*1000}`}; },
+  j3_cap_ml: () => { const l=pick([1,2,3,4,5]); return {q:`${l} L = ? mL`, a:`${l*1000}`}; },
+  j3_wt_g: () => { const kg=R(2,9); return {q:`${kg} kg = ? g`, a:`${kg*1000}`}; },
+
+  j4_hcf: () => { const pairs=[[4,6],[6,9],[8,12],[10,15],[12,18],[9,15],[14,21],[16,24],[15,25],[18,27]]; const [a,b]=pick(pairs); let g=1; for(let i=1;i<=Math.min(a,b);i++) if(a%i===0&&b%i===0) g=i; return {q:`${a} 和 ${b} 的最大公因數 = ?`, a:`${g}`}; },
+  j4_lcm: () => { const pairs=[[3,4],[4,6],[6,8],[5,6],[4,10],[6,9],[8,12],[9,12],[10,15]]; const [a,b]=pick(pairs); let l=a*b; for(let i=Math.max(a,b);i<=a*b;i+=Math.max(a,b)) if(i%a===0&&i%b===0){l=i;break;} return {q:`${a} 和 ${b} 的最小公倍數 = ?`, a:`${l}`}; },
+  j4_frac_equiv: () => { const k=R(2,5), d=pick([2,3,4,5]), n=R(1,d-1); return {q:`${frHtml(n,d)} = <span class="eq">＿＿</span> / ${d*k}`, a:`${n*k}`}; },
+  j4_factor_count: () => { const pairs=[[12,6],[18,6],[24,8],[16,5],[20,6],[28,6],[36,9],[15,4],[21,4],[10,4]]; const [n,c]=pick(pairs); return {q:`${n} 的因數共有幾個？`, a:`${c}`}; },
+  j4_perimeter: () => { const l=R(6,20), w=R(2,9); return {q:`長方形：長 ${l} cm，闊 ${w} cm，周界 = ? cm`, a:`${2*(l+w)}`}; },
+  j4_area_rect: () => { const l=R(6,20), w=R(3,9); return {q:`長方形：長 ${l} cm，闊 ${w} cm，面積 = ? cm²`, a:`${l*w}`}; },
+  j4_order4: () => { const c=R(2,6), a=R(2,9), d=a*c, e=R(2,15); return {q:`${d} ÷ ${c} ＋ ${e} = ?`, a:`${a+e}`}; },
+
+  j5_frac_qty: () => { const d=pick([2,3,4,5,6,8]), k=R(2,9), n=R(1,d-1); return {q:`${d*k} 的 ${frHtml(n,d)} = ?`, a:`${n*k}`}; },
+  j5_frac_cmp: () => { const d1=pick([2,3,4,5,6]), d2=pick([3,4,5,6,8]), n1=R(1,d1-1), n2=R(1,d2-1); const l=n1*d2, r=n2*d1; return {q:`${frHtml(n1,d1)} <span class="eq">○</span> ${frHtml(n2,d2)}　（填 ＞、＜ 或 ＝）`, a:(l>r?">":(l<r?"<":"="))}; },
+  j5_dec_div: () => { const b=pick([2,4,5,8]), c=(R(11,49)/10); return {q:`${strip(b*c)} ÷ ${b} = ?`, a:strip(c)}; },
+  j5_para_area: () => { const b=R(4,18), h=R(3,12); return {q:`平行四邊形：底 ${b} cm，高 ${h} cm，面積 = ? cm²`, a:`${b*h}`}; },
+  j5_vol_cube: () => { const a=R(2,9); return {q:`正方體邊長 ${a} cm，體積 = ? cm³`, a:`${a*a*a}`}; },
+  j5_algebra: () => { const a=R(2,20), b=R(2,15); return {q:`a ＋ ${a} = ${a+b}，a = ?`, a:`${b}`}; },
+  j5_eq_mul: () => { const k=R(2,9), x=R(2,12); return {q:`${k}x = ${k*x}，x = ?`, a:`${x}`}; },
+  j5_circle_r: () => { const d=pick([6,8,10,14,20]); return {q:`圓直徑 ${d} cm，半徑 = ? cm`, a:`${d/2}`}; },
+
+  j6_vol_box: () => { const l=R(2,9), w=R(2,8), h=R(2,7); return {q:`長方體：長 ${l} cm，闊 ${w} cm，高 ${h} cm，體積 = ? cm³`, a:`${l*w*h}`}; },
+  j6_speed: () => { const t=pick([2,3,4,5]), v=pick([15,20,30,40,45,60]); return {q:`路程 ${t*v} km，時間 ${t} 小時，速率 = ? km/h`, a:`${v}`}; },
+  j6_angle_tri: () => { const a=R(30,80), b=R(30,90-a>20?90-a:20); return {q:`三角形兩角為 ${a}° 及 ${b}°，第三角 = ? °`, a:`${180-a-b}`}; },
+  j6_mean: () => { const a=R(2,9), b=R(2,9), c=R(2,9); const s=(a+b+c)%3===0?0:3-(a+b+c)%3; return {q:`${a}、${b}、${c+s} 的平均數 = ?`, a:`${(a+b+c+s)/3}`}; },
+  j6_dec_div: () => { const b=pick([0.2,0.4,0.5,0.8]), c=pick([0.3,0.6,1.2,0.9]); return {q:`${strip(b*c)} ÷ ${b} = ?`, a:strip(c)}; },
+  j6_frac_pct: () => { const d=pick([4,5,10,20,25]), n=pick([1,3,d-1]); return {q:`${frHtml(n,d)} = ? %`, a:`${strip(n/d*100)}`}; },
+  j6_pct_find: () => { const p=pick([10,20,25,50]), x=pick([40,60,80,120]); return {q:`某數的 ${p}% 是 ${x}，該數 = ?`, a:`${x*100/p}`}; },
+  j6_eq_minus: () => { const k=R(2,6), x=R(3,12), c=R(2,9); return {q:`${k}x － ${c} = ${k*x-c}，x = ?`, a:`${x}`}; },
+};
+
+/* ---------- SVG 圖形工具 ---------- */
+const SC = '#14202e';
+function SVG(inner, w=760, h=420, vb=null){
+  const _vb = vb || `0 0 ${w} ${h}`;
+  return `<svg viewBox="${_vb}" xmlns="http://www.w3.org/2000/svg" style="display:block;margin:0 auto">${inner}</svg>`;
+}
+function T(x,y,t,fs=34,anchor="middle",fill=SC){
+  return `<text x="${x}" y="${y}" font-size="${fs}" text-anchor="${anchor}" fill="${fill}" font-family="inherit">${t}</text>`;
+}
+function clockSVG(h, min){
+  let g = `<circle cx="200" cy="200" r="170" fill="#fff" stroke="${SC}" stroke-width="9"/>`;
+  for(let i=1;i<=12;i++){
+    const a=(i*30-90)*Math.PI/180, x1=200+148*Math.cos(a), y1=200+148*Math.sin(a);
+    const x2=200+162*Math.cos(a), y2=200+162*Math.sin(a);
+    g += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${SC}" stroke-width="7"/>`;
+  }
+  g += T(200,70,"12",40) + T(340,215,"3",40) + T(200,360,"6",40) + T(60,215,"9",40);
+  // 分針（12）
+  g += `<line x1="200" y1="200" x2="200" y2="70" stroke="${SC}" stroke-width="9" stroke-linecap="round"/>`;
+  // 時針
+  const ha=((h%12 + min/60)*30-90)*Math.PI/180;
+  g += `<line x1="200" y1="200" x2="${(200+100*Math.cos(ha)).toFixed(1)}" y2="${(200+100*Math.sin(ha)).toFixed(1)}" stroke="#C8102E" stroke-width="13" stroke-linecap="round"/>`;
+  g += `<circle cx="200" cy="200" r="12" fill="${SC}"/>`;
+  return SVG(g, 400, 400, '20 20 360 360');
+}
+function barSVG(vals, labels, unit=""){
+  const W=760,H=420, base=350, max=Math.max(...vals), bw=90, gap=43;
+  let g=`<line x1="70" y1="${base}" x2="730" y2="${base}" stroke="${SC}" stroke-width="6"/>`;
+  g+=`<line x1="70" y1="40" x2="70" y2="${base}" stroke="${SC}" stroke-width="6"/>`;
+  vals.forEach((v,i)=>{
+    const hgt=(v/max)*260, x=90+i*(bw+gap);
+    g+=`<rect x="${x}" y="${base-hgt}" width="${bw}" height="${hgt}" fill="#4A90E2" stroke="${SC}" stroke-width="5"/>`;
+    g+=T(x+bw/2, base+44, labels[i], 34);
+    g+=T(x+bw/2, base-hgt-16, v+unit, 32);
+  });
+  return SVG(g,W,H, '40 20 700 380');
+}
+function rectSVG(w,h,labelW,labelH,unit="cm"){
+  const x=140,y=90,W=760,H=420;
+  let g=`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#EEF3FB" stroke="${SC}" stroke-width="7"/>`;
+  g+=T(x+w/2, y-20, labelW, 34);
+  g+=T(x+w+30, y+h/2+12, labelH, 34, "start");
+  g+=T(20, H-20, `（單位：${unit}）`, 26, "start", "#6b7a8c");
+  return SVG(g,W,H, '100 50 480 300');
+}
+function triSVG(b,h,labelB,labelH){
+  const x0=120,y0=340, x1=x0+b, y1=y0;
+  let g=`<polygon points="${x0},${y0} ${x1},${y0} ${x0},${y0-h}" fill="#EEF3FB" stroke="${SC}" stroke-width="7"/>`;
+  g+=`<line x1="${x0}" y1="${y0}" x2="${x0}" y2="${y0-h}" stroke="#C8102E" stroke-width="5" stroke-dasharray="10 8"/>`;
+  g+=`<rect x="${x0-2}" y="${y0-h}" width="22" height="22" fill="none" stroke="#C8102E" stroke-width="4"/>`;
+  g+=T((x0+x1)/2, y0+44, labelB, 34);
+  g+=T(x0-24, y0-h/2+12, labelH, 34, "end");
+  return SVG(g,760,420, '60 120 480 300');
+}
+function paraSVG(b,h,labelB,labelH){
+  const x0=140,y0=340;
+  let g=`<polygon points="${x0},${y0} ${x0+b},${y0} ${x0+b+90},${y0-h} ${x0+90},${y0-h}" fill="#EEF3FB" stroke="${SC}" stroke-width="7"/>`;
+  g+=`<line x1="${x0+90}" y1="${y0-h}" x2="${x0+90}" y2="${y0}" stroke="#C8102E" stroke-width="5" stroke-dasharray="10 8"/>`;
+  g+=T(x0+b/2+45, y0+46, labelB, 34);
+  g+=T(x0+70, y0-h/2+12, labelH, 34, "end");
+  return SVG(g,760,420, '70 130 520 300');
+}
+function trapSVG(a,b,h,la,lb,lh){
+  const y0=350, x0=100;
+  let g=`<polygon points="${x0+110},${y0} ${x0+110+b},${y0} ${x0+110+a+110},${y0-h} ${x0+110},${y0-h}" fill="#EEF3FB" stroke="${SC}" stroke-width="7"/>`;
+  g+=`<line x1="${x0+110}" y1="${y0-h}" x2="${x0+110}" y2="${y0}" stroke="#C8102E" stroke-width="5" stroke-dasharray="10 8"/>`;
+  g+=T(x0+110+b/2, y0+44, lb, 34);
+  g+=T(x0+110+a/2+110, y0-h-18, la, 34);
+  g+=T(x0+70, y0-h/2+12, lh, 34, "end");
+  return SVG(g,760,420, '60 140 520 290');
+}
+function circleSVG(r,label,dash=true){
+  const cx=380,cy=215;
+  let g=`<circle cx="${cx}" cy="${cy}" r="${r}" fill="#EEF3FB" stroke="${SC}" stroke-width="7"/>`;
+  g+=`<line x1="${cx}" y1="${cy}" x2="${cx+r}" y2="${cy}" stroke="#C8102E" stroke-width="6" ${dash?'stroke-dasharray="12 8"':''}/>`;
+  g+=`<circle cx="${cx}" cy="${cy}" r="8" fill="${SC}"/>`;
+  g+=T(cx+r/2, cy-18, label, 34, "middle", "#C8102E");
+  return SVG(g,760,420, '190 40 380 360');
+}
+function cuboidSVG(l,w,h){
+  const x0=200,y0=300, dx=110, dy=-70;
+  let g=`<polygon points="${x0},${y0} ${x0+l},${y0} ${x0+l},${y0-h} ${x0},${y0-h}" fill="#EEF3FB" stroke="${SC}" stroke-width="6"/>`;
+  g+=`<polygon points="${x0},${y0-h} ${x0+dx},${y0-h+dy} ${x0+l+dx},${y0-h+dy} ${x0+l},${y0-h}" fill="#DCE9F7" stroke="${SC}" stroke-width="6"/>`;
+  g+=`<polygon points="${x0+l},${y0} ${x0+l+dx},${y0+dy} ${x0+l+dx},${y0-h+dy} ${x0+l},${y0-h}" fill="#CBDDF0" stroke="${SC}" stroke-width="6"/>`;
+  g+=T(x0+l/2, y0+46, `${l} cm`, 34);
+  g+=T(x0+l+dx+16, y0-h/2+dy/2, `${h} cm`, 34, "start");
+  g+=T(x0+l/2+dx/2, y0-h+dy/2-16, `${w} cm`, 32);
+  return SVG(g,760,420, '150 90 400 280');
+}
+
+/* ---------- 圖題 ---------- */
+const FIG = {
+  j1_fig_sides: () => {
+    const shapes=[
+      ["三角形","150,330 320,330 235,120",3],
+      ["正方形","160,120 500,120 500,340 160,340",4],
+      ["長方形","160,160 520,160 520,330 160,330",4],
+      ["五邊形","390,90 520,190 470,340 310,340 260,190",5],
+      ["六邊形","380,90 500,160 500,300 380,370 260,300 260,160",6]
+    ];
+    const [nm,pts,n]=pick(shapes);
+    const g=`<polygon points="${pts}" fill="#EEF3FB" stroke="${SC}" stroke-width="7"/>`;
+    return {q: SVG(g,760,420,"120 60 460 340")+"這個圖形有幾多條邊？", a:`${n} 條`};
+  },
+  j1_clock: () => {
+    const h=R(1,12);
+    return {q: clockSVG(h,0)+"時鐘顯示幾時？", a:`${h} 時`};
+  },
+  j1_coins: () => {
+    const coins=["1","2","5"];
+    const n=R(2,3);
+    let sum=0, g="";
+    for(let i=0;i<n;i++){ const c=pick(coins); sum+=parseInt(c);
+      g+=`<circle cx="${200+i*180}" cy="200" r="70" fill="#FFF3C4" stroke="#B8860B" stroke-width="6"/>`+T(200+i*180,215,`$${c}`,46);
+    }
+    return {q: SVG(g,760,420,"120 110 560 180")+"這些硬幣共值多少元？", a:`$${sum}`};
+  },
+  j1_numberline: () => {
+    const p=R(2,18), W=760, y=210, x0=80, x1=700;
+    let g=`<line x1="${x0}" y1="${y}" x2="${x1}" y2="${y}" stroke="${SC}" stroke-width="5"/>`;
+    for(let i=0;i<=20;i++){ const x=x0+(x1-x0)*i/20;
+      g+=`<line x1="${x}" y1="${y-12}" x2="${x}" y2="${y+12}" stroke="${SC}" stroke-width="3"/>`; }
+    g+=T(x0,y+60,"0",34)+T(x1,y+60,"20",34);
+    const px=x0+(x1-x0)*p/20;
+    g+=`<polygon points="${px-16},${y+70} ${px+16},${y+70} ${px},${y+34}" fill="#C8102E"/>`;
+    return {q: SVG(g,760,420,"40 150 700 180")+"箭嘴指住嘅數係？", a:`${p}`};
+  },
+  j2_clock_half: () => {
+    const h=R(1,12);
+    return {q: clockSVG(h,30)+"時鐘顯示幾時？", a:`${h} 時半`};
+  },
+  j2_pictogram: () => {
+    const a=R(2,5), b=R(2,5), c=R(2,5);
+    const rows=[["蘋果",a,"🍎"],["橙",b,"🍊"],["梨",c,"🍐"]];
+    let g="";
+    rows.forEach((r,i)=>{
+      g+=T(90,90+i*110,r[0],38,"start");
+      for(let k=0;k<r[1];k++) g+=`<circle cx="${260+k*80}" cy="${78+i*110}" r="26" fill="#4A90E2"/>`;
+    });
+    return {q: SVG(g,760,420,"60 20 620 380")+"象形圖中，橙比蘋果多幾多個？", a:`${Math.abs(b-a)} 個（蘋果 ${a}、橙 ${b}）`};
+  },
+  j3_bar_chart: () => {
+    const vals=[R(3,9),R(3,9),R(3,9),R(3,9)].map(v=>v*10);
+    const i=R(0,3);
+    return {q: barSVG(vals,["A","B","C","D"],"人")+`棒形圖中，${["A","B","C","D"][i]} 有幾多人？`, a:`${vals[i]} 人`};
+  },
+  j3_frac_pie: () => {
+    const d=pick([3,4,5,6,8]), n=R(1,d-1);
+    const cx=380,cy=215,r=150; let g="";
+    for(let i=0;i<d;i++){
+      const a1=(-90+i*360/d)*Math.PI/180, a2=(-90+(i+1)*360/d)*Math.PI/180;
+      const x1=cx+r*Math.cos(a1), y1=cy+r*Math.sin(a1), x2=cx+r*Math.cos(a2), y2=cy+r*Math.sin(a2);
+      const large=(360/d)>180?1:0;
+      g+=`<path d="M${cx},${cy} L${x1.toFixed(1)},${y1.toFixed(1)} A${r},${r} 0 ${large} 1 ${x2.toFixed(1)},${y2.toFixed(1)} Z" fill="${i<n?'#4A90E2':'#fff'}" stroke="${SC}" stroke-width="5"/>`;
+    }
+    return {q: SVG(g,760,420,"200 35 360 360")+"塗色部分佔整個圓的幾分之幾？", a:`${fracAnsHtml(n,d)}`};
+  },
+  j3_capacity: () => {
+    const lv=pick([100,200,300,400,500]);
+    let g=`<rect x="270" y="60" width="220" height="300" fill="none" stroke="${SC}" stroke-width="7"/>`;
+    g+=`<rect x="272" y="${358-lv*0.6}" width="216" height="${lv*0.6}" fill="#9CC6EE"/>`;
+    for(let i=1;i<=5;i++){
+      const y=360-i*60;
+      g+=`<line x1="270" y1="${y}" x2="310" y2="${y}" stroke="${SC}" stroke-width="4"/>`;
+      g+=T(330,y+12,(i*100)+" mL",30,"start");
+    }
+    return {q: SVG(g,760,420,"220 40 330 350")+"容器內的水有多少？", a:`${lv} mL`};
+  },
+  j4_area_grid: () => {
+    const w=R(3,6), h=R(2,5), u=70, x0=(760-w*u)/2, y0=60;
+    let g="";
+    for(let i=0;i<w;i++) for(let j=0;j<h;j++)
+      g+=`<rect x="${x0+i*u}" y="${y0+j*u}" width="${u}" height="${u}" fill="${(i+j)%2?'#DCE9F7':'#F3F8FE'}" stroke="${SC}" stroke-width="4"/>`;
+    g+=T(380,y0+h*u+60,"每小格面積 = 1 cm²",32);
+    return {q: SVG(g,760,420,"180 40 420 330")+"圖中長方形的面積是多少？", a:`${w*h} cm²`};
+  },
+  j4_bar_chart_big: () => {
+    const vals=[R(120,480),R(120,480),R(120,480)];
+    let g=barSVG(vals,["一月","二月","三月"],"");
+    return {q: g+"棒形圖中，三月比一月多幾多？", a:`${vals[2]-vals[0]}`};
+  },
+  j4_perimeter_fig: () => {
+    const w=R(3,9)*20, h=R(2,7)*20;
+    return {q: rectSVG(w,h,`${w/20} cm`,`${h/20} cm`)+"長方形的周界是多少？", a:`${2*(w+h)/20} cm`};
+  },
+  j5_area_para_fig: () => {
+    const b=R(4,14)*16, h=R(3,10)*16;
+    return {q: paraSVG(b,h,`${b/16} cm`,`${h/16} cm`)+"平行四邊形的面積是多少？", a:`${(b/16)*(h/16)} cm²`};
+  },
+  j5_area_tri_fig: () => {
+    const b=R(4,14)*16, h=R(3,10)*16;
+    return {q: triSVG(b,h,`${b/16} cm`,`${h/16} cm`)+"三角形的面積是多少？", a:`${(b/16)*(h/16)/2} cm²`};
+  },
+  j5_area_trap_fig: () => {
+    const a=R(2,6)*16, b=(R(Math.floor(a/16)+2, Math.floor(a/16)+8))*16, h=R(3,8)*16;
+    return {q: trapSVG(a,b,h,`${a/16} cm`,`${b/16} cm`,`${h/16} cm`)+"梯形的面積是多少？", a:`${(a/16+b/16)*(h/16)/2} cm²`};
+  },
+  j5_circle_parts: () => {
+    const r=pick([6,8,10,14]);
+    return {q: circleSVG(150,`${r} cm`)+"圓的半徑是 " + r + " cm，直徑是多少？", a:`${2*r} cm`};
+  },
+  j5_vol_box: () => {
+    const l=R(3,9), w=R(2,7), h=R(2,6);
+    return {q: cuboidSVG(150,80,120)+`長方體的長 ${l} cm、闊 ${w} cm、高 ${h} cm，體積是多少？`, a:`${l*w*h} cm³`};
+  },
+  j6_circle_c_fig: () => {
+    const r=pick([3,5,7,10]);
+    return {q: circleSVG(150,`${r} cm`)+`圓的半徑是 ${r} cm，圓周是多少？（π 取 3.14）`, a:strip(2*3.14*r)+" cm"};
+  },
+  j6_circle_a_fig: () => {
+    const r=pick([3,5,7,10]);
+    return {q: circleSVG(150,`${r} cm`)+`圓的半徑是 ${r} cm，面積是多少？（π 取 3.14）`, a:strip(3.14*r*r)+" cm²"};
+  },
+  j6_angle_tri_fig: () => {
+    const a=R(35,80), b=R(35,120-a>30?120-a:30);
+    const g=`<polygon points="120,340 640,340 300,120" fill="#EEF3FB" stroke="${SC}" stroke-width="7"/>`
+      + T(180,320,`${a}°`,36,"start","#C8102E") + T(560,320,`${b}°`,36,"end","#C8102E") + T(300,170,"? °",38,"middle","#C8102E");
+    return {q: SVG(g,760,420,"100 100 560 300")+"三角形的第三個角是多少度？", a:`${180-a-b}°`};
+  },
+  j6_mean_bar: () => {
+    const v=[R(2,9),R(2,9),R(2,9),R(2,9)];
+    const s=v.reduce((x,y)=>x+y,0); const fix=(4-s%4)%4; v[3]+=fix;
+    return {q: barSVG(v,["A","B","C","D"],"")+"這四項的平均數是多少？", a:`${(v.reduce((x,y)=>x+y,0))/4}`};
+  },
+};
+/* 特殊：J.1 乘法表題目答案 */
+function genOne(key){
+  if (typeof FIG !== 'undefined' && FIG[key]) return FIG[key]();
+  return GEN[key]();
+}
+
+/* ============================================================
+   範疇目錄（年級 → 範疇）
+   ============================================================ */
+const LEVELS = {
+  "J.1": [
+    ["20 以內加法","j1_add20","上","1N2"],
+    ["20 以內減法","j1_sub20","上","1N2"],
+    ["20 以內加減混合","j1_mix20","上","1N2"],
+    ["比較大小（20 以內）","j1_cmp","上","1N2"],
+    ["跳數填空","j1_seq","上","1N1"],
+    ["100 以內加法","j1_add100","上","1N4"],
+    ["100 以內減法","j1_sub100","下","1N4"],
+    ["100 以內加減混合","j1_mix100","下","1N4"],
+    ["乘法表（2、5、10）","j1_mul25","下","2N3"],
+    ["乘法表（3、4）","j1_mul34","下","2N3"],,
+    ["【圖】圖形數邊","j1_fig_sides","上","1S2"],
+    ["【圖】時鐘報時","j1_clock","上","1M4"],
+    ["【圖】硬幣總值","j1_coins","上","1M2"],
+    ["【圖】數線讀數","j1_numberline","上","1N1"]
+  ],
+  "J.2": [
+    ["三位數加法","j2_add3","上","2N2"],
+    ["三位數減法","j2_sub3","上","2N2"],
+    ["四位數位值","j2_place4","上","2N4"],
+    ["乘法表（6 至 9）","j2_mul_tbl","上","2N3"],
+    ["乘法填充（缺數）","j2_mul_missing","上","2N3"],
+    ["兩位數 × 一位數","j2_mul_2x1","下","2N3"],
+    ["表內除法","j2_div_tbl","下","2N6"],
+    ["除法填充（缺被除數）","j2_div_missing","下","2N6"],
+    ["乘加混合","j2_mul_add","下","2N5"],
+    ["1000 以內加減混合","j2_mix1000","下","2N5"],
+    ["比較大小（三位數加減）","j2_cmp3","下","2N5"],,
+    ["【圖】時鐘（時半）","j2_clock_half","下","2M2"],
+    ["【圖】象形圖","j2_pictogram","下","2D1"]
+  ],
+  "J.3": [
+    ["四位數加法","j3_add4","上","3N1"],
+    ["四位數減法","j3_sub4","上","3N1"],
+    ["三位數 × 一位數","j3_mul_3x1","上","3N2"],
+    ["三位數 ÷ 一位數","j3_div_3d1","上","3N3"],
+    ["除法（有餘數）","j3_div_rem","上","3N3"],
+    ["時間換算（小時→分鐘）","j3_time_min","上","3M2"],
+    ["長度換算（km→m）","j3_len_m","上","3M1"],
+    ["兩位數 × 兩位數","j3_mul_2x2","下","3N2"],
+    ["先乘除後加減","j3_order","下","3N4"],
+    ["括號混合運算","j3_bracket","下","3N4"],
+    ["同分母分數加法","j3_frac_same","下","3N5"],
+    ["同分母分數比較","j3_frac_cmp","下","3N5"],
+    ["容量換算（L→mL）","j3_cap_ml","下","3M3"],
+    ["重量換算（kg→g）","j3_wt_g","下","3M5"],,
+    ["【圖】棒形圖","j3_bar_chart","下","3D1"],
+    ["【圖】圓餅分數","j3_frac_pie","下","3N5"],
+    ["【圖】容器容量","j3_capacity","下","3M3"]
+  ],
+  "J.4": [
+    ["五位數加法","j4_add5","上","4N5"],
+    ["五位數減法","j4_sub5","上","4N5"],
+    ["三位數 × 兩位數","j4_mul_3x2","上","4N1"],
+    ["三位數 ÷ 兩位數","j4_div_3d2","上","4N2"],
+    ["因數的數目","j4_factor_count","上","4N3"],
+    ["最大公因數","j4_hcf","上","4N4"],
+    ["最小公倍數","j4_lcm","上","4N4"],
+    ["四則混合運算","j4_order","上","4N5"],
+    ["先除後加","j4_order4","上","4N5"],
+    ["長方形周界","j4_perimeter","下","4M1"],
+    ["長方形面積","j4_area_rect","下","4M2"],
+    ["分數等值","j4_frac_equiv","下","4N6"],
+    ["同分母分數減法","j4_frac_same","下","4N6"],
+    ["小數加法","j4_dec_add","下","4N8"],
+    ["小數減法","j4_dec_sub","下","4N8"],,
+    ["【圖】格子面積","j4_area_grid","下","4M2"],
+    ["【圖】長方形周界","j4_perimeter_fig","下","4M1"],
+    ["【圖】棒形圖（大數）","j4_bar_chart_big","上","4D1"]
+  ],
+  "J.5": [
+    ["異分母分數加法","j5_frac_unlike","上","5N2"],
+    ["異分母分數減法","j5_frac_unlike_sub","上","5N2"],
+    ["異分母分數比較","j5_frac_cmp","上","5N2"],
+    ["分數乘法","j5_frac_mul","上","5N3"],
+    ["求分數所佔數量","j5_frac_qty","上","5N5"],
+    ["平行四邊形面積","j5_para_area","上","5M1"],
+    ["三角形面積","j5_area_tri","上","5M1"],
+    ["梯形面積","j5_area_trap","上","5M1"],
+    ["代數符號求值","j5_algebra","上","5A1"],
+    ["簡易方程（加法）","j5_eq","上","5A2"],
+    ["小數乘法","j5_dec_mul","下","5N4"],
+    ["分數除法","j6_frac_div","下","5N5"],
+    ["分數乘除混合","j6_frac_mul_div","下","5N5"],
+    ["圓的半徑與直徑","j5_circle_r","下","5S1"],
+    ["正方體體積","j5_vol_cube","下","5M2"],
+    ["簡易方程（乘法）","j5_eq_mul","下","5A2"],,
+    ["【圖】平行四邊形面積","j5_area_para_fig","上","5M1"],
+    ["【圖】三角形面積","j5_area_tri_fig","上","5M1"],
+    ["【圖】梯形面積","j5_area_trap_fig","上","5M1"],
+    ["【圖】圓的半徑直徑","j5_circle_parts","下","5S1"],
+    ["【圖】長方體體積","j5_vol_box","下","5M2"]
+  ],
+  "J.6": [
+    ["小數除法（小數）","j6_dec_div","上","6N1"],
+    ["小數加減混合","j6_dec_mix","上","6N1"],
+    ["平均數","j6_mean","上","6D1"],
+    ["百分數（求值）","j6_pct","上","6N3"],
+    ["百分數化最簡分數","j6_pct_frac","上","6N3"],
+    ["分數化百分數","j6_frac_pct","上","6N4"],
+    ["已知百分數求原數","j6_pct_find","上","6N4"],
+    ["圓周（π = 3.14）","j6_circle_c","上","6M3"],
+    ["圓面積（π = 3.14）","j6_circle_a","上","6M5"],
+    ["長方體體積","j6_vol_box","上","6M2"],
+    ["三角形第三角","j6_angle_tri","下","6M1"],
+    ["速率（路程÷時間）","j6_speed","下","6M4"],
+    ["簡易方程（乘加）","j6_eq2","下","6A1"],
+    ["簡易方程（乘減）","j6_eq_minus","下","6A1"],,
+    ["【圖】圓周","j6_circle_c_fig","上","6M3"],
+    ["【圖】圓面積","j6_circle_a_fig","上","6M5"],
+    ["【圖】三角形第三角","j6_angle_tri_fig","下","6M1"],
+    ["【圖】棒形圖平均數","j6_mean_bar","上","6D1"]
+  ],
+};
+Object.keys(LEVELS).forEach(k=>{ LEVELS[k]=LEVELS[k].filter(x=>Array.isArray(x)); });
+
+/* ============================================================
+   狀態
+   ============================================================ */
+const S = { lvl:"J.1", cats:new Set(), count:5, sec:20 };
+let quiz=[], idx=0, left=0, timerId=null, paused=false, shown=false;
+
+const $ = id=>document.getElementById(id);
+const CN = ["","一","二","三","四","五","六"];
+const lvlName = k => "小" + CN[parseInt(k.split(".")[1],10)] + "年級";
+
+/* 設定頁 UI */
+function drawLevels(){
+  $("levels").innerHTML="";
+  Object.keys(LEVELS).forEach(k=>{
+    const b=document.createElement("div");
+    b.className="pill"+(k===S.lvl?" on":"");
+    b.textContent = lvlName(k);
+    b.onclick=()=>{ S.lvl=k; S.cats.clear(); drawLevels(); drawCats(); updHint(); };
+    $("levels").appendChild(b);
+  });
+}
+function drawCats(){
+  const box=$("cats"); box.innerHTML="";
+  LEVELS[S.lvl].forEach(([name,key,term,code])=>{
+    const d=document.createElement("div");
+    d.className="cat"+(S.cats.has(key)?" on":"");
+    d.innerHTML=`<b>${name}</b><span class="term">${code} · ${term}學期</span>`;
+    d.onclick=()=>{ if(S.cats.has(key)) S.cats.delete(key); else S.cats.add(key); drawCats(); updHint(); };
+    box.appendChild(d);
+  });
+}
+function drawOpts(){
+  $("counts").innerHTML="";
+  [5,10,15].forEach(n=>{
+    const b=document.createElement("div");
+    b.className="pill"+(n===S.count?" on":""); b.textContent=n+" 題";
+    b.onclick=()=>{S.count=n; drawOpts(); updHint();};
+    $("counts").appendChild(b);
+  });
+  $("secs").innerHTML="";
+  [5,10,15,20,30].forEach(n=>{
+    const b=document.createElement("div");
+    b.className="pill"+(n===S.sec?" on":""); b.textContent=n+" 秒";
+    b.onclick=()=>{S.sec=n; drawOpts(); updHint();};
+    $("secs").appendChild(b);
+  });
+}
+function updHint(){
+  const n = S.cats.size ? S.cats.size : 0;
+  $("sel-hint").textContent = n ? `${lvlName(S.lvl)}：已揀 ${n} 個範疇　共 ${S.count} 題（每題 ${S.sec} 秒）` : "請先揀最少一個範疇";
+}
+
+/* 出題 */
+function build(){
+  const keys=[...S.cats];
+  quiz=[];
+  for(let i=0;i<S.count;i++){
+    const key=keys[i%keys.length];
+    const meta=LEVELS[S.lvl].find(x=>x[1]===key);
+    const item=genOne(key);
+    quiz.push({...item, cat:meta?meta[0]:key});
+  }
+}
+
+/* 播放 */
+function start(){
+  if(!S.cats.size){ alert("請先揀最少一個範疇"); return; }
+  build(); idx=0;
+  $("setup").style.display="none";
+  $("answers").style.display="none";
+  $("play").style.display="flex";
+  showQ();
+}
+function showQ(){
+  const it=quiz[idx];
+  shown=false;
+  $("p-lvl").textContent=lvlName(S.lvl);
+  $("p-cat").textContent=it.cat;
+  $("qno").textContent=`第 ${idx+1} 題 / 共 ${quiz.length} 題`;
+  $("q").innerHTML=`<span class="eq">${idx+1}.</span> ${it.q}`;
+  $("q").className = /<svg/i.test(it.q) ? "hasfig" : "";
+  $("ansbox").style.display="none";
+  $("ansbox").innerHTML="";
+  startTimer();
+}
+function startTimer(){
+  clearInterval(timerId);
+  left=S.sec; paused=false;
+  $("b-pause").textContent="⏸ 暫停";
+  paint();
+  timerId=setInterval(()=>{
+    if(paused) return;
+    left-=1; paint();
+    if(left<=0){ clearInterval(timerId); nextAuto(); }
+  },1000);
+}
+function paint(){
+  $("timer").textContent=left;
+  $("timer").className = left<=5 ? "warn" : "";
+  const pct = Math.max(0, Math.min(100, left/S.sec*100));
+  $("barIn").style.width = pct+"%";
+  $("barIn").className = left<=5 ? "warn" : "";
+}
+function nextAuto(){
+  if(idx < quiz.length-1){ idx++; showQ(); }
+  else { showAnswers(); }
+}
+function goto(d){
+  const n = idx + d;
+  if(n<0) return;
+  if(n>=quiz.length){ showAnswers(); return; }
+  idx=n; showQ();
+}
+function showAnsOne(){
+  const it=quiz[idx];
+  $("ansbox").style.display="block";
+  $("ansbox").innerHTML="答案：" + it.a;
+  shown=true;
+  clearInterval(timerId);
+}
+
+/* 答案頁 */
+function showAnswers(){
+  clearInterval(timerId);
+  $("play").style.display="none";
+  $("answers").style.display="flex";
+  $("a-meta").textContent=`${lvlName(S.lvl)}　·　${S.count} 題　·　每題 ${S.sec} 秒　·　${new Date().toLocaleDateString("zh-HK")}`;
+  const g=$("a-grid"); g.innerHTML="";
+  quiz.forEach((it,i)=>{
+    const d=document.createElement("div");
+    d.className="anscard";
+    d.innerHTML=`<span class="no">${i+1}.</span><span>${it.q}</span><span class="res">${it.a}</span>`;
+    g.appendChild(d);
+  });
+}
+
+/* 事件 */
+$("go").onclick=start;
+$("b-prev").onclick=()=>goto(-1);
+$("b-show").onclick=showAnsOne;
+$("b-end").onclick=showAnswers;
+$("b-restart").onclick=()=>{ if(!shown) startTimer(); };
+$("b-pause").onclick=()=>{
+  if(shown) return;
+  paused=!paused;
+  $("b-pause").textContent = paused ? "▶ 繼續" : "⏸ 暫停";
+};
+$("b-again").onclick=()=>{ build(); idx=0; $("answers").style.display="none"; $("play").style.display="flex"; showQ(); };
+$("b-back").onclick=()=>{ $("answers").style.display="none"; $("setup").style.display="block"; };
+document.addEventListener("keydown",e=>{
+  if($("play").style.display==="flex"){
+    if(e.key==="ArrowRight"||e.key===" "){ e.preventDefault(); goto(1); }
+    else if(e.key==="ArrowLeft"){ goto(-1); }
+    else if(e.key.toLowerCase()==="p"){ $("b-pause").click(); }
+    else if(e.key.toLowerCase()==="r"){ $("b-restart").click(); }
+    else if(e.key.toLowerCase()==="a"){ showAnsOne(); }
+    else if(e.key==="Escape"){ clearInterval(timerId); $("play").style.display="none"; $("setup").style.display="block"; }
+  } else if($("answers").style.display==="flex"){
+    if(e.key==="Escape"){ $("answers").style.display="none"; $("setup").style.display="block"; }
+    if(e.key==="Enter"){ $("b-again").click(); }
+  }
+});
+drawLevels(); drawCats(); drawOpts(); updHint();
+</script>
+</body>
+</html>
