@@ -113,7 +113,7 @@
   </div>
 
   <div id="maker" style="margin-top:22px;padding-top:10px;border-top:1px solid #dbe4f0;font-size:14px;color:#5b6b7c;text-align:right;letter-spacing:.5px">
-    數字教育發展及創新科技主任　製作　·　2026年12月18日
+    數字教育發展及創新科技主任　製作　·　2026年12月30日
   </div>
 </div>
 
@@ -145,7 +145,7 @@
     <button class="btn" id="b-again">再來一組（新題）</button>
     <button class="btn ghost" id="b-back">返回設定頁</button>
   </div>
-  <div style="text-align:right;margin-top:18px;font-size:14px;color:#5b6b7c">數字教育發展及創新科技主任　製作　·　2026年12月18日</div>
+  <div style="text-align:right;margin-top:18px;font-size:14px;color:#5b6b7c">數字教育發展及創新科技主任　製作　·　2026年12月30日</div>
 </div>
 
 <script>
@@ -314,6 +314,25 @@ const GEN = {
   j6_frac_pct: () => { const d=pick([4,5,10,20,25]), n=pick([1,3,d-1]); return {q:`${frHtml(n,d)} = ? %`, a:`${strip(n/d*100)}`}; },
   j6_pct_find: () => { const p=pick([10,20,25,50]), x=pick([40,60,80,120]); return {q:`某數的 ${p}% 是 ${x}，該數 = ?`, a:`${x*100/p}`}; },
   j6_eq_minus: () => { const k=R(2,6), x=R(3,12), c=R(2,9); return {q:`${k}x － ${c} = ${k*x-c}，x = ?`, a:`${x}`}; },
+  /* ---------- 2026-12 新增（教育局學習單位） ---------- */
+  j1_money: () => {
+    const a=R(2,16), b=R(2,16), total=a+b;
+    if(DIFF===3 || Math.random()<0.35){
+      const pay = total<=10 ? 20 : (total<=20 ? 50 : 100);
+      return {q:`文具共值 $${total}，付 $${pay}，應找回多少元？`, a:`$${pay-total}`};
+    }
+    return {q:`鉛筆每枝 $${a}，簿每本 $${b}，共需多少元？`, a:`$${total}`};
+  },
+  j4_frac_simplify: () => {
+    const pairs=[[1,2],[1,3],[2,3],[1,4],[3,4],[1,5],[2,5],[3,5],[4,5],[1,6],[5,6],[2,7],[3,8],[5,8],[3,10],[7,10]];
+    const [a,b]=pick(pairs);
+    const g=pick([2,3,4,5,6,8,10]);
+    return {q:`${frHtml(a*g,b*g)} = <span class="eq">＿＿</span>（最簡分數）`, a:fracAnsHtml(a,b)};
+  },
+  j6_speed_time: () => {
+    const t=pick([2,3,4,5]), v=pick([15,20,30,40,45,60,75,80]);
+    return {q:`路程 ${t*v} km，速率 ${v} km/h，時間 = ? 小時`, a:`${t}`};
+  },
 };
 
 /* ---------- SVG 圖形工具 ---------- */
@@ -656,6 +675,16 @@ const FIG = {
     const x=R(2,12), k=pick([2,3,4,5]), c=R(1,15);
     return {q:`若 x = ${x}，則 ${k}x ＋ ${c} = ?`, a:`${k*x+c}`};
   },
+  j3_frac_bar: () => {
+    const d=pick([3,4,5,6,8,10]), n=R(1,d-1);
+    const w=560, x0=70, y0=150, h=120, seg=w/d;
+    let g="";
+    for(let i=0;i<d;i++){
+      g+=`<rect x="${x0+i*seg}" y="${y0}" width="${seg}" height="${h}" fill="${i<n?'#4A90E2':'#fff'}" stroke="${SC}" stroke-width="5"/>`;
+    }
+    g+=`<rect x="${x0}" y="${y0}" width="${w}" height="${h}" fill="none" stroke="${SC}" stroke-width="7"/>`;
+    return {q: SVG(g,640,400,`${x0-30} ${y0-50} ${w+60} ${h+90}`)+"塗色部分佔整個圖形的幾分之幾？", a:fracAnsHtml(n,d)};
+  },
 };
 /* 特殊：J.1 乘法表題目答案 */
 function genOne(key){
@@ -681,7 +710,8 @@ const LEVELS = {
     ["【圖】圖形數邊","j1_fig_sides","上","1S2"],
     ["【圖】時鐘報時","j1_clock","上","1M4"],
     ["【圖】硬幣總值","j1_coins","上","1M2"],
-    ["【圖】數線讀數","j1_numberline","上","1N1"]
+    ["【圖】數線讀數","j1_numberline","上","1N1"],
+    ["貨幣計算（港元）","j1_money","上","1M2"]
   ],
   "J.2": [
     ["三位數加法","j2_add3","上","2N2"],
@@ -719,7 +749,8 @@ const LEVELS = {
     ["【圖】容器容量","j3_capacity","下","3M3"],
     ["乘除混合","j3_muldiv","下","3N4"],
     ["24 小時報時","j3_time24","下","3M4"],
-    ["容量換算（L 與 mL）","j3_unit_mixed","下","3M3"]
+    ["容量換算（L 與 mL）","j3_unit_mixed","下","3M3"],
+    ["【圖】分數條","j3_frac_bar","下","3N5"]
   ],
   "J.4": [
     ["五位數加法","j4_add5","上","4N5"],
@@ -742,7 +773,8 @@ const LEVELS = {
     ["【圖】棒形圖（大數）","j4_bar_chart_big","上","4D1"],
     ["括號（先減後乘）","j4_bracket_sub","下","4N5"],
     ["分數比較大小","j4_frac_cmp","下","4N6"],
-    ["【圖】八個方向","j4_direction8","上","4S3"]
+    ["【圖】八個方向","j4_direction8","上","4S3"],
+    ["約分（最簡分數）","j4_frac_simplify","下","4N6"]
   ],
   "J.5": [
     ["異分母分數加法","j5_frac_unlike","上","5N2"],
@@ -793,7 +825,8 @@ const LEVELS = {
     ["速率應用（求路程）","j6_time","下","6M4"],
     ["百分數（增加）","j6_pct_increase","上","6N4"],
     ["【圖】對稱軸數目","j6_symmetry","下","6S1"],
-    ["【圖】折線圖","j6_linechart","上","6D2"]
+    ["【圖】折線圖","j6_linechart","上","6D2"],
+    ["速率（求時間）","j6_speed_time","下","6M4"]
   ],
 };
 Object.keys(LEVELS).forEach(k=>{ LEVELS[k]=LEVELS[k].filter(x=>Array.isArray(x)); });
